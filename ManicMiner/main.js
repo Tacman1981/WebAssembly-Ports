@@ -80,9 +80,25 @@ class SpectrumAudio {
       osc.start(t);
       osc.stop(t + 0.5);
       this.activeOneShots.set(id, osc);
-    } else if (id === 0) { // deathscene
-      for (let i = 0; i < 8; i++) {
-        this.playTone(320 - i * 32, 0.08, "sawtooth", 0.08, i * 0.07);
+    } else if (id === 0) { // deathscene: descending Monty boot + squish crunch (~1.9s)
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(780, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 1.85);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.setValueAtTime(0.09, t + 1.5);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 1.96);
+      this.activeOneShots.set(id, osc);
+
+      // Crunchy ZX-style squish bursts as the boot lands on Willy
+      for (let i = 0; i < 6; i++) {
+        this.playTone(110 - i * 12, 0.06, "square", 0.08, 1.45 + i * 0.065);
       }
     } else if (id === 6) { // titletune (Blue Danube snippet)
       const notes = [262, 262, 330, 392, 392, 0, 523, 523, 0, 392, 392, 0, 262, 262, 330, 392, 392, 0, 587, 587, 0, 440, 440, 0];
