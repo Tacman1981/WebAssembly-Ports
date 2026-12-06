@@ -80,15 +80,15 @@ class SpectrumAudio {
       osc.start(t);
       osc.stop(t + 0.5);
       this.activeOneShots.set(id, osc);
-    } else if (id === 0) { // deathscene: descending Monty boot + squish crunch (~1.9s)
+    } else if (id === 0) { // deathscene: descending Monty boot + wet squish crunch (~1.9s)
       const t = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(780, t);
-      osc.frequency.exponentialRampToValueAtTime(55, t + 1.85);
-      gain.gain.setValueAtTime(0.09, t);
-      gain.gain.setValueAtTime(0.09, t + 1.5);
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(140, t + 1.85);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.setValueAtTime(0.14, t + 1.45);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -96,10 +96,28 @@ class SpectrumAudio {
       osc.stop(t + 1.96);
       this.activeOneShots.set(id, osc);
 
-      // Crunchy ZX-style squish bursts as the boot lands on Willy
-      for (let i = 0; i < 6; i++) {
-        this.playTone(110 - i * 12, 0.06, "square", 0.08, 1.45 + i * 0.065);
+      // Filtered noise squish when the boot squashes Willy (~1.35s - 1.92s)
+      const bufSize = Math.floor(ctx.sampleRate * 0.6);
+      const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
       }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(650, t + 1.35);
+      filter.frequency.exponentialRampToValueAtTime(220, t + 1.92);
+      filter.Q.value = 1.8;
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.22, t + 1.35);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(t + 1.35);
+      noise.stop(t + 1.96);
     } else if (id === 6) { // titletune (Blue Danube snippet)
       const notes = [262, 262, 330, 392, 392, 0, 523, 523, 0, 392, 392, 0, 262, 262, 330, 392, 392, 0, 587, 587, 0, 440, 440, 0];
       let step = 0;
