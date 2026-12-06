@@ -94,20 +94,20 @@ class SpectrumAudio {
       osc.start(t);
       osc.stop(t + 2.1);
       this.activeOneShots.set(id, osc);
-    } else if (id === 8) { // squish: 0.5s synthesized upwards tone when boot lands on Willy
+    } else if (id === 8) { // squish: 0.25s synthesized upwards tone when boot lands on Willy
       const t = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "square";
       osc.frequency.setValueAtTime(180, t);
-      osc.frequency.exponentialRampToValueAtTime(920, t + 0.5);
+      osc.frequency.exponentialRampToValueAtTime(920, t + 0.25);
       gain.gain.setValueAtTime(0.14, t);
-      gain.gain.setValueAtTime(0.14, t + 0.42);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+      gain.gain.setValueAtTime(0.14, t + 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.27);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.53);
+      osc.stop(t + 0.28);
       this.activeOneShots.set(id, osc);
     } else if (id === 6) { // titletune (Blue Danube snippet)
       const notes = [262, 262, 330, 392, 392, 0, 523, 523, 0, 392, 392, 0, 262, 262, 330, 392, 392, 0, 587, 587, 0, 440, 440, 0];
