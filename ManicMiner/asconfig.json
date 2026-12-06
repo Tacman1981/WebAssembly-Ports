@@ -1,0 +1,16 @@
+{
+  "targets": {
+    "release": {
+      "outFile": "build/manicminer.wasm",
+      "optimizeLevel": 3,
+      "shrinkLevel": 0,
+      "converge": false,
+      "noAssert": false,
+      "exportRuntime": false
+    },
+    "debug": {
+      "outFile": "build/manicminer.wasm",
+      "debug": true
+    }
+  }
+}
