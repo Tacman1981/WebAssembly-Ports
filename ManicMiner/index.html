@@ -2,39 +2,56 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Manic Miner — WebAssembly</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
       background: #111;
       color: #ddd;
       font-family: "Courier New", Courier, monospace;
+      min-height: 100dvh;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+    body {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      padding: 16px;
+      padding: 10px 12px env(safe-area-inset-bottom, 12px);
+      gap: 10px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 768px;
+      max-width: 96vw;
+      gap: 8px;
     }
     h1 {
-      font-size: 1.25rem;
-      letter-spacing: 0.12em;
+      font-size: clamp(0.95rem, 3vw, 1.25rem);
+      letter-spacing: 0.1em;
       color: #ff0;
-      margin-bottom: 10px;
       text-transform: uppercase;
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
     }
     .bezel {
       background: #222;
       border: 4px solid #444;
       border-radius: 8px;
-      padding: 12px;
+      padding: 8px;
       box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+      width: 768px;
+      max-width: 96vw;
     }
     canvas {
       display: block;
-      width: 768px;
-      max-width: 92vw;
+      width: 100%;
       height: auto;
       aspect-ratio: 512 / 384;
       image-rendering: pixelated;
@@ -42,28 +59,27 @@
       background: #000;
     }
     .controls {
-      margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
       width: 768px;
-      max-width: 92vw;
-      font-size: 0.8rem;
+      max-width: 96vw;
+      font-size: 0.78rem;
       color: #aaa;
     }
-    button {
-      background: #333;
+    button.ui-btn {
+      background: #2c2c2c;
       color: #fff;
-      border: 1px solid #666;
-      padding: 5px 12px;
+      border: 1px solid #555;
+      padding: 6px 10px;
       border-radius: 4px;
       cursor: pointer;
       font-family: inherit;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
     }
-    button:hover { background: #444; }
+    button.ui-btn:hover { background: #3d3d3d; }
     .keys { line-height: 1.5; }
     kbd {
       background: #2a2a2a;
@@ -72,13 +88,102 @@
       padding: 1px 5px;
       color: #0ff;
     }
+
+    /* Mobile / Touch Controls (NFSU2-style arcade pad) */
+    .touch-deck {
+      display: none;
+      width: 768px;
+      max-width: 96vw;
+      flex-direction: column;
+      gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      padding-top: 2px;
+    }
+    body.touch-enabled .touch-deck {
+      display: flex;
+    }
+    body.touch-enabled .controls {
+      display: none;
+    }
+    .touch-meta {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .touch-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dpad-lr {
+      display: flex;
+      gap: 12px;
+    }
+    .pad-btn {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-family: inherit;
+      font-weight: bold;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.06s, transform 0.06s, border-color 0.06s;
+    }
+    .pad-btn.active {
+      background: rgba(0, 255, 255, 0.28);
+      border-color: #0ff;
+      transform: scale(0.95);
+    }
+    .pad-dir {
+      width: clamp(68px, 19vw, 96px);
+      height: clamp(64px, 16vw, 84px);
+      font-size: 1.7rem;
+    }
+    .pad-jump {
+      width: clamp(92px, 26vw, 132px);
+      height: clamp(68px, 17vw, 88px);
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      border-color: rgba(255, 255, 0, 0.45);
+      color: #ff0;
+    }
+    .pad-jump.active {
+      background: rgba(255, 255, 0, 0.28);
+      border-color: #ff0;
+    }
+    .pad-small {
+      padding: 8px 14px;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      border-radius: 8px;
+      min-width: 74px;
+    }
   </style>
 </head>
 <body>
-  <h1>Manic Miner (WebAssembly)</h1>
+  <header>
+    <h1>Manic Miner (Wasm)</h1>
+    <div class="top-actions">
+      <button id="touchToggleBtn" class="ui-btn">Touch: AUTO</button>
+      <button id="muteBtn" class="ui-btn">Sound: ON</button>
+    </div>
+  </header>
+
   <div class="bezel">
     <canvas id="screen" width="512" height="384"></canvas>
   </div>
+
   <div class="controls">
     <div class="keys">
       <kbd>Any Key</kbd> Skip Loading &bull;
@@ -88,10 +193,23 @@
       <kbd>H</kbd> Music &bull;
       <kbd>A</kbd> Pause
     </div>
-    <div>
-      <button id="muteBtn">Sound: ON</button>
+  </div>
+
+  <div class="touch-deck" id="touchDeck" aria-label="Touch Controls">
+    <div class="touch-meta">
+      <button class="pad-btn pad-small" data-kc="10" data-ch="10">START</button>
+      <button class="pad-btn pad-small" data-kc="65" data-ch="97">PAUSE</button>
+      <button class="pad-btn pad-small" data-kc="72" data-ch="104">MUSIC</button>
+    </div>
+    <div class="touch-main">
+      <div class="dpad-lr">
+        <button class="pad-btn pad-dir" data-kc="37" data-ch="0" aria-label="Move Left">&#9664;</button>
+        <button class="pad-btn pad-dir" data-kc="39" data-ch="0" aria-label="Move Right">&#9654;</button>
+      </div>
+      <button class="pad-btn pad-jump" data-kc="32" data-ch="32">JUMP</button>
     </div>
   </div>
+
   <script type="module" src="main.js"></script>
 </body>
 </html>

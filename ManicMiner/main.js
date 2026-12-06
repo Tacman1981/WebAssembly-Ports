@@ -181,6 +181,20 @@ async function run() {
     canvas.focus();
   });
 
+  const touchToggleBtn = document.getElementById("touchToggleBtn");
+  const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || window.matchMedia("(pointer: coarse)").matches;
+  let touchMode = "auto"; // "auto" | "on" | "off"
+  function applyTouchMode() {
+    const enabled = touchMode === "on" || (touchMode === "auto" && isTouchDevice);
+    document.body.classList.toggle("touch-enabled", enabled);
+    touchToggleBtn.textContent = `Touch: ${touchMode.toUpperCase()}`;
+  }
+  touchToggleBtn.addEventListener("click", () => {
+    touchMode = touchMode === "auto" ? "on" : (touchMode === "on" ? "off" : "auto");
+    applyTouchMode();
+  });
+  applyTouchMode();
+
   const imports = {
     env: {
       audioPlay: (id) => audio.play(id),
@@ -240,6 +254,56 @@ async function run() {
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
+
+  // Multi-touch / Pointer controls for mobile
+  const padButtons = document.querySelectorAll(".pad-btn[data-kc]");
+  const activePointers = new Map(); // btn -> Set<pointerId>
+
+  function releaseButton(btn, pointerId) {
+    const set = activePointers.get(btn);
+    if (!set || !set.has(pointerId)) return;
+    set.delete(pointerId);
+    if (set.size === 0) {
+      btn.classList.remove("active");
+      if (!isClosed) {
+        const kc = Number(btn.dataset.kc);
+        const ch = Number(btn.dataset.ch || 0);
+        wasm.keyUp(kc, ch);
+      }
+    }
+  }
+
+  for (const btn of padButtons) {
+    activePointers.set(btn, new Set());
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (isClosed) return;
+      e.preventDefault();
+      audio.ensureCtx();
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      const set = activePointers.get(btn);
+      const wasEmpty = set.size === 0;
+      set.add(e.pointerId);
+      if (wasEmpty) {
+        btn.classList.add("active");
+        const kc = Number(btn.dataset.kc);
+        const ch = Number(btn.dataset.ch || 0);
+        wasm.keyDown(kc, ch);
+      }
+    });
+
+    const onUp = (e) => {
+      e.preventDefault();
+      releaseButton(btn, e.pointerId);
+    };
+    btn.addEventListener("pointerup", onUp);
+    btn.addEventListener("pointercancel", onUp);
+    btn.addEventListener("lostpointercapture", onUp);
+  }
+
+  canvas.addEventListener("pointerdown", () => {
+    audio.ensureCtx();
+  });
 
   let lastTime = performance.now();
   function loop(now) {
