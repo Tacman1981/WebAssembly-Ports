@@ -94,44 +94,21 @@ class SpectrumAudio {
       osc.start(t);
       osc.stop(t + 2.1);
       this.activeOneShots.set(id, osc);
-    } else if (id === 8) { // squish: wet splat when boot lands on Willy
+    } else if (id === 8) { // squish: 0.5s synthesized upwards tone when boot lands on Willy
       const t = ctx.currentTime;
-      // Squelchy FM/pitch-drop tone
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "square";
-      osc.frequency.setValueAtTime(340, t);
-      osc.frequency.exponentialRampToValueAtTime(75, t + 0.28);
-      gain.gain.setValueAtTime(0.22, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.frequency.setValueAtTime(180, t);
+      osc.frequency.exponentialRampToValueAtTime(920, t + 0.5);
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.setValueAtTime(0.14, t + 0.42);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.34);
+      osc.stop(t + 0.53);
       this.activeOneShots.set(id, osc);
-
-      // Filtered noise splat
-      const bufSize = Math.floor(ctx.sampleRate * 0.35);
-      const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = noiseBuf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 0.7);
-      }
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuf;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(950, t);
-      filter.frequency.exponentialRampToValueAtTime(240, t + 0.32);
-      filter.Q.value = 1.4;
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.35, t);
-      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(ctx.destination);
-      noise.start(t);
-      noise.stop(t + 0.36);
     } else if (id === 6) { // titletune (Blue Danube snippet)
       const notes = [262, 262, 330, 392, 392, 0, 523, 523, 0, 392, 392, 0, 262, 262, 330, 392, 392, 0, 587, 587, 0, 440, 440, 0];
       let step = 0;
