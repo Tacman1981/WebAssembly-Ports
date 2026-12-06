@@ -1,7 +1,8 @@
 import {
   Color, Image, Graphics, createImage,
   AUDIO_DEATHSCENE, AUDIO_DIE, AUDIO_FALLING, AUDIO_INGAMETUNE,
-  AUDIO_JUMP, AUDIO_OXYGEN, AUDIO_TITLETUNE, AUDIO_WINGAME, AudioClip
+  AUDIO_JUMP, AUDIO_OXYGEN, AUDIO_TITLETUNE, AUDIO_WINGAME, AUDIO_SQUISH,
+  AudioClip, audioPlay
 } from "./gfx";
 
 import {
@@ -306,6 +307,7 @@ class ManicMinerApp {
     this.bufferStore = this.drawGame.drawGameOverScreen(this.bufferStore, Monty, this.gameOverPosY, DataControl.paper);
     if (this.gameOverPosY >= systemInfo.blockSize * 12) {
       this.deathscene.stop();
+      audioPlay(AUDIO_SQUISH);
       DataControl.colourLock = false;
       this.gameOverMsgCounter = 0;
       this.gameOverMsgColour = Color.black;

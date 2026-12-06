@@ -80,44 +80,58 @@ class SpectrumAudio {
       osc.start(t);
       osc.stop(t + 0.5);
       this.activeOneShots.set(id, osc);
-    } else if (id === 0) { // deathscene: descending Monty boot + wet squish crunch (~1.9s)
+    } else if (id === 0) { // deathscene: descending Monty boot whistle
       const t = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(920, t);
-      osc.frequency.exponentialRampToValueAtTime(140, t + 1.85);
-      gain.gain.setValueAtTime(0.14, t);
-      gain.gain.setValueAtTime(0.14, t + 1.45);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 2.0);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.08, t + 2.0);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 1.96);
+      osc.stop(t + 2.1);
+      this.activeOneShots.set(id, osc);
+    } else if (id === 8) { // squish: wet splat when boot lands on Willy
+      const t = ctx.currentTime;
+      // Squelchy FM/pitch-drop tone
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(75, t + 0.28);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.34);
       this.activeOneShots.set(id, osc);
 
-      // Filtered noise squish when the boot squashes Willy (~1.35s - 1.92s)
-      const bufSize = Math.floor(ctx.sampleRate * 0.6);
+      // Filtered noise splat
+      const bufSize = Math.floor(ctx.sampleRate * 0.35);
       const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
       for (let i = 0; i < bufSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 0.7);
       }
       const noise = ctx.createBufferSource();
       noise.buffer = noiseBuf;
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
-      filter.frequency.setValueAtTime(650, t + 1.35);
-      filter.frequency.exponentialRampToValueAtTime(220, t + 1.92);
-      filter.Q.value = 1.8;
+      filter.frequency.setValueAtTime(950, t);
+      filter.frequency.exponentialRampToValueAtTime(240, t + 0.32);
+      filter.Q.value = 1.4;
       const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.22, t + 1.35);
-      nGain.gain.exponentialRampToValueAtTime(0.001, t + 1.95);
+      nGain.gain.setValueAtTime(0.35, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
       noise.connect(filter);
       filter.connect(nGain);
       nGain.connect(ctx.destination);
-      noise.start(t + 1.35);
-      noise.stop(t + 1.96);
+      noise.start(t);
+      noise.stop(t + 0.36);
     } else if (id === 6) { // titletune (Blue Danube snippet)
       const notes = [262, 262, 330, 392, 392, 0, 523, 523, 0, 392, 392, 0, 262, 262, 330, 392, 392, 0, 587, 587, 0, 440, 440, 0];
       let step = 0;

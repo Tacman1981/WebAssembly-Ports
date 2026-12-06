@@ -23,6 +23,7 @@ export const AUDIO_JUMP: i32 = 4;
 export const AUDIO_OXYGEN: i32 = 5;
 export const AUDIO_TITLETUNE: i32 = 6;
 export const AUDIO_WINGAME: i32 = 7;
+export const AUDIO_SQUISH: i32 = 8;
 
 export class AudioClip {
   id: i32;
