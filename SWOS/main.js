@@ -3,6 +3,18 @@ const statusText = document.getElementById("statusText");
 const progressFill = document.getElementById("progressFill");
 const canvas = document.getElementById("canvas");
 
+// Allow browser refresh / DevTools shortcuts instead of letting Emscripten SDL2 preventDefault() them
+window.addEventListener("keydown", (e) => {
+  const k = e.key;
+  const mod = e.ctrlKey || e.metaKey;
+  if (
+    k === "F5" || k === "F11" || k === "F12" ||
+    (mod && (k === "r" || k === "R" || k === "l" || k === "L" || k === "t" || k === "T" || k === "w" || k === "W" || (e.shiftKey && (k === "i" || k === "I" || k === "j" || k === "J"))))
+  ) {
+    e.stopImmediatePropagation();
+  }
+}, true);
+
 const debugLog = document.getElementById("debugLog");
 const logLines = [];
 function appendErr(msg) {
