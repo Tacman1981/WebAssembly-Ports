@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sensible World of Soccer — WebAssembly</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #0d1410;
+      color: #e6efe8;
+      font-family: "Courier New", Courier, monospace;
+      min-height: 100dvh;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px env(safe-area-inset-bottom, 10px);
+      gap: 8px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 960px;
+      max-width: 96vw;
+      gap: 8px;
+    }
+    h1 {
+      font-size: clamp(0.85rem, 2.8vw, 1.15rem);
+      letter-spacing: 0.08em;
+      color: #7dff8a;
+      text-transform: uppercase;
+    }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    button.ui-btn {
+      background: #1f2e24;
+      color: #e6efe8;
+      border: 1px solid #3f6149;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.75rem;
+    }
+    button.ui-btn:hover { background: #2c4233; }
+
+    .bezel {
+      position: relative;
+      background: #000;
+      border: 3px solid #2b4433;
+      border-radius: 8px;
+      overflow: hidden;
+      width: 960px;
+      max-width: 96vw;
+      aspect-ratio: 16 / 9;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    }
+    canvas#canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      outline: none;
+    }
+    #statusOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(8, 14, 10, 0.9);
+      color: #a8f0b2;
+      font-size: 0.9rem;
+      z-index: 5;
+      pointer-events: none;
+    }
+    #statusOverlay.hidden { display: none; }
+    .progress-bar {
+      width: 240px;
+      height: 10px;
+      border: 1px solid #3f6149;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #121c15;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #55e86c;
+      transition: width 0.15s ease;
+    }
+
+    .controls {
+      width: 960px;
+      max-width: 96vw;
+      font-size: 0.76rem;
+      color: #9bb3a1;
+      text-align: center;
+    }
+    kbd {
+      background: #1a261e;
+      border: 1px solid #3c5944;
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #7dff8a;
+    }
+
+    /* Mobile Touch Deck */
+    .touch-deck {
+      display: none;
+      width: 960px;
+      max-width: 96vw;
+      flex-direction: column;
+      gap: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    body.touch-enabled .touch-deck { display: flex; }
+    body.touch-enabled .controls { display: none; }
+
+    .touch-meta {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .touch-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+    }
+    .stick-pad {
+      position: relative;
+      width: clamp(128px, 34vw, 156px);
+      height: clamp(128px, 34vw, 156px);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(125, 255, 138, 0.35);
+      touch-action: none;
+    }
+    .stick-knob {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(125, 255, 138, 0.35);
+      border: 2px solid #7dff8a;
+      pointer-events: none;
+    }
+    .pad-btn {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-family: inherit;
+      font-weight: bold;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pad-btn.active {
+      background: rgba(125, 255, 138, 0.3);
+      border-color: #7dff8a;
+      transform: scale(0.95);
+    }
+    .pad-fire {
+      width: clamp(92px, 25vw, 122px);
+      height: clamp(92px, 25vw, 122px);
+      border-radius: 50%;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      border-color: rgba(255, 100, 100, 0.55);
+      color: #ff8a8a;
+    }
+    .pad-fire.active {
+      background: rgba(255, 90, 90, 0.32);
+      border-color: #ff6b6b;
+    }
+    .pad-small {
+      padding: 7px 14px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+      min-width: 72px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SWOS Port (WebAssembly)</h1>
+    <div class="top-actions">
+      <button id="touchToggleBtn" class="ui-btn">Touch: AUTO</button>
+    </div>
+  </header>
+
+  <div class="bezel">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="statusOverlay">
+      <div id="statusText">Loading WebAssembly &amp; Assets...</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <kbd>Arrows</kbd> Move &bull;
+    <kbd>Space</kbd> / <kbd>Enter</kbd> Fire / Select &bull;
+    <kbd>Esc</kbd> Back &bull;
+    <kbd>P</kbd> Pause &bull;
+    Mouse works in menus
+  </div>
+  <pre id="debugLog" style="display:none;color:#ffb;font-size:11px;max-width:96vw;max-height:140px;overflow:auto;background:#111;padding:6px;border:1px solid #333;"></pre>
+
+  <div class="touch-deck" id="touchDeck" aria-label="Touch Controls">
+    <div class="touch-meta">
+      <button class="pad-btn pad-small" data-key="Escape" data-code="Escape" data-kc="27">ESC</button>
+      <button class="pad-btn pad-small" data-key="Enter" data-code="Enter" data-kc="13">ENTER</button>
+      <button class="pad-btn pad-small" data-key="p" data-code="KeyP" data-kc="80">PAUSE</button>
+    </div>
+    <div class="touch-main">
+      <div class="stick-pad" id="stickPad" aria-label="8-Way Joystick">
+        <div class="stick-knob" id="stickKnob"></div>
+      </div>
+      <button class="pad-btn pad-fire" data-key=" " data-code="Space" data-kc="32">FIRE</button>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+  <script async src="swos.js"></script>
+</body>
+</html>
